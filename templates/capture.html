@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — capture.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}Live Capture{% endblock %}
+{% block page_name %}Network Packet Capture (Live){% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-8">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h3>Packet Stream</h3>
+          <p class="text-muted small">Real-time classification via Scapy Sniffer</p>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="start-btn" class="btn btn-cyber btn-cyber-primary" onclick="startCapture()">
+            <i class="fas fa-play me-1"></i> Start Capture
+          </button>
+          <button id="stop-btn" class="btn btn-cyber btn-danger" onclick="stopCapture()" style="display:none;">
+            <i class="fas fa-stop me-1"></i> Stop Capture
+          </button>
+          <button class="btn btn-cyber border bg-white" onclick="clearFeed()">
+            <i class="fas fa-trash-can me-1"></i> Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+        <table class="table table-sm align-middle mb-0" id="packet-table">
+          <thead class="bg-light sticky-top">
+            <tr class="text-xs">
+              <th class="ps-3">Time</th>
+              <th>Protocol</th>
+              <th>Source</th>
+              <th>Destination</th>
+              <th>Len</th>
+              <th>Classification</th>
+              <th class="text-end pe-3">Severity</th>
+            </tr>
+          </thead>
+          <tbody id="packet-stream-body">
+            <!-- Packets prepended here by SocketIO -->
+            <tr id="empty-row">
+              <td colspan="7" class="text-center py-5">
+                <i class="fas fa-satellite-dish fs-1 text-muted opacity-25 mb-3"></i>
+                <p class="text-muted">Waiting for capture to start...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card p-4 mb-4">
+      <h3>Capture Controls</h3>
+      <div class="mb-3">
+        <label class="label-caption mb-1">Network Interface</label>
+        <select class="form-select" id="interface-select">
+          <option value="eth0">eth0 (Primary)</option>
+          <option value="wlan0">wlan0 (Wireless)</option>
+          <option value="lo">lo (Loopback)</option>
+        </select>
+      </div>
+      <div class="mb-4">
+        <label class="label-caption mb-1">BPF Filter</label>
+        <input type="text" class="form-control code-text" placeholder="e.g. tcp port 80" id="bpf-filter">
+      </div>
+      <div class="alert alert-warning border-0 small">
+        <i class="fas fa-triangle-exclamation me-2"></i> Capturing requires elevated system privileges.
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <h3>Session Stats</h3>
+      <div class="row text-center">
+        <div class="col-6 border-end">
+          <div class="label-caption">Packets</div>
+          <div class="h2 mb-0" id="stat-packets">0</div>
+        </div>
+        <div class="col-6">
+          <div class="label-caption">Threats</div>
+          <div class="h2 mb-0 text-danger" id="stat-threats">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let isCapturing = false;
+  let packetCount = 0;
+  let threatCount = 0;
+
+  function startCapture() {
+    isCapturing = true;
+    document.getElementById('start-btn').style.display = 'none';
+    document.getElementById('stop-btn').style.display = 'inline-flex';
+    document.getElementById('empty-row').style.display = 'none';
+    
+    Toastify({ text: "Capture session initialized", backgroundColor: "var(--accent)" }).showToast();
+    
+    // API call to /capture/start
+    socket.emit('start_capture', {
+      interface: document.getElementById('interface-select').value,
+      filter: document.getElementById('bpf-filter').value
+    });
+  }
+
+  function stopCapture() {
+    isCapturing = false;
+    document.getElementById('start-btn').style.display = 'inline-flex';
+    document.getElementById('stop-btn').style.display = 'none';
+    
+    // API call to /capture/stop
+    socket.emit('stop_capture');
+  }
+
+  function clearFeed() {
+    document.getElementById('packet-stream-body').innerHTML = '';
+    packetCount = 0; threatCount = 0;
+    updateStats();
+  }
+
+  function updateStats() {
+    document.getElementById('stat-packets').textContent = packetCount;
+    document.getElementById('stat-threats').textContent = threatCount;
+  }
+
+  socket.on('new_packet', (data) => {
+    if(!isCapturing) return;
+    
+    packetCount++;
+    if(data.is_threat) threatCount++;
+    updateStats();
+
+    const body = document.getElementById('packet-stream-body');
+    const row = `
+      <tr class="fade-in ${data.is_threat ? 'bg-danger-soft' : ''}">
+        <td class="ps-3 code-text small">${new Date().toLocaleTimeString()}</td>
+        <td class="small fw-bold">${data.protocol}</td>
+        <td class="code-text small">${data.src}</td>
+        <td class="code-text small">${data.dst}</td>
+        <td class="small text-muted">${data.len}B</td>
+        <td><span class="badge bg-${data.is_threat ? 'danger' : 'safe'}-soft text-${data.is_threat ? 'danger' : 'success'} text-xs">${data.prediction.toUpperCase()}</span></td>
+        <td class="text-end pe-3"><span class="badge bg-${data.is_threat ? 'danger' : 'light text-muted border'} text-xs">${data.severity}</span></td>
+      </tr>
+    `;
+    body.insertAdjacentHTML('afterbegin', row);
+    if(body.children.length > 100) body.lastElementChild.remove();
+  });
+</script>
+{% endblock %}

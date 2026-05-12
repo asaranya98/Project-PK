@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — reports.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}Report Center{% endblock %}
+{% block page_name %}Security Intelligence Reports{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-5">
+    <div class="card p-4 h-100">
+      <h3>On-Demand Report</h3>
+      <p class="text-muted small mb-4">Generate formatted reports for compliance or executive review.</p>
+      
+      <form id="report-form">
+        <div class="mb-3">
+          <label class="label-caption mb-1">Date Range</label>
+          <input type="text" id="report-dates" class="form-control" placeholder="Select start and end dates" required>
+        </div>
+        
+        <div class="mb-3">
+          <label class="label-caption mb-1">Report Template</label>
+          <select class="form-select" id="report-type">
+            <option value="executive">Executive Summary (KPIs + Gauge)</option>
+            <option value="detailed">Detailed Threat Intel (Full Logs)</option>
+            <option value="compliance">Compliance Audit (MITRE ATT&CK)</option>
+          </select>
+        </div>
+
+        <div class="mb-4">
+          <label class="label-caption mb-1">Export Format</label>
+          <div class="d-flex gap-3">
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="format" id="fmt-pdf" value="pdf" checked>
+              <label class="form-check-label" for="fmt-pdf"><i class="fas fa-file-pdf text-danger me-1"></i> PDF</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="format" id="fmt-excel" value="excel">
+              <label class="form-check-label" for="fmt-excel"><i class="fas fa-file-excel text-success me-1"></i> Excel</label>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-cyber btn-cyber-primary w-100 py-3 justify-content-center" onclick="generateReport()">
+          <i class="fas fa-cog fa-spin me-2" id="report-spinner" style="display:none;"></i>
+          <i class="fas fa-file-export me-2" id="report-icon"></i> Generate Report
+        </button>
+      </form>
+
+      <div id="report-progress" class="mt-4" style="display:none;">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-xs fw-bold">Processing...</span>
+          <span class="text-xs text-muted" id="progress-val">0%</span>
+        </div>
+        <div class="progress" style="height: 6px;">
+          <div class="progress-bar progress-bar-striped progress-bar-animated" id="report-bar" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Scheduled Subscriptions</h3>
+        <button class="btn btn-cyber border bg-white btn-sm" data-bs-toggle="modal" data-bs-target="#scheduleModal">
+          <i class="fas fa-calendar-plus me-1"></i> New Schedule
+        </button>
+      </div>
+      
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="bg-light">
+            <tr class="text-xs">
+              <th class="ps-3">Frequency</th>
+              <th>Template</th>
+              <th>Recipient</th>
+              <th>Last Sent</th>
+              <th class="text-end pe-3">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="ps-3 fw-bold"><span class="badge bg-purple-soft text-purple">DAILY</span></td>
+              <td>Executive Summary</td>
+              <td class="small">admin@cyber.org</td>
+              <td class="text-muted small">Today, 08:00</td>
+              <td class="text-end pe-3">
+                <div class="form-check form-switch d-inline-block">
+                  <input class="form-check-input" type="checkbox" checked>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="ps-3 fw-bold"><span class="badge bg-info-soft text-info">WEEKLY</span></td>
+              <td>Compliance Audit</td>
+              <td class="small">compliance@cyber.org</td>
+              <td class="text-muted small">May 05, 2024</td>
+              <td class="text-end pe-3">
+                <div class="form-check form-switch d-inline-block">
+                  <input class="form-check-input" type="checkbox" checked>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Downloads -->
+<div class="card p-0 border-0 shadow-sm overflow-hidden">
+  <div class="p-4 border-bottom bg-light">
+    <h3 class="mb-0">Recent Report Exports</h3>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="bg-light">
+        <tr class="text-xs">
+          <th class="ps-4">Filename</th>
+          <th>Type</th>
+          <th>Generated By</th>
+          <th>Size</th>
+          <th>Date</th>
+          <th class="text-end pe-4">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="ps-4 fw-medium text-dark"><i class="fas fa-file-pdf text-danger me-2"></i>Executive_Summary_May24.pdf</td>
+          <td><span class="badge bg-light text-secondary border">Executive</span></td>
+          <td class="small">System Scheduler</td>
+          <td class="text-muted small">2.4 MB</td>
+          <td class="text-muted small">2024-05-10</td>
+          <td class="text-end pe-4"><button class="btn btn-link btn-sm p-0"><i class="fas fa-download"></i></button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<script>
+  flatpickr("#report-dates", { mode: "range", dateFormat: "Y-m-d" });
+
+  function generateReport() {
+    const icon = document.getElementById('report-icon');
+    const spinner = document.getElementById('report-spinner');
+    const progress = document.getElementById('report-progress');
+    const bar = document.getElementById('report-bar');
+    
+    icon.style.display = 'none';
+    spinner.style.display = 'inline-block';
+    progress.style.display = 'block';
+    
+    let p = 0;
+    const iv = setInterval(() => {
+      p += Math.random() * 20;
+      if (p >= 100) {
+        p = 100;
+        clearInterval(iv);
+        setTimeout(() => {
+          icon.style.display = 'inline-block';
+          spinner.style.display = 'none';
+          progress.style.display = 'none';
+          bar.style.width = '0%';
+          Toastify({ text: "Report generated successfully!", backgroundColor: "var(--safe)" }).showToast();
+          // In real app, download the file from /api/reports/download/<id>
+        }, 500);
+      }
+      bar.style.width = p + '%';
+      document.getElementById('progress-val').textContent = Math.round(p) + '%';
+    }, 400);
+  }
+</script>
+{% endblock %}

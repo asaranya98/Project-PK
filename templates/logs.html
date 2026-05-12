@@ -1,214 +1,201 @@
 {% extends "base.html" %}
-{% block title %}Detection Logs{% endblock %}
-{% block page_name %}Detection Logs{% endblock %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — logs.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}Audit Logs{% endblock %}
+{% block page_name %}Security Audit Trail{% endblock %}
+
 {% block content %}
-
-<div class="page-header">
-  <div class="page-header-title">
-    <h1>Security Audit Trail</h1>
-    <p class="page-header-subtitle">Full history of detected threats and normal traffic activity.</p>
-  </div>
-  <div class="page-header-actions">
-    <a href="{{ url_for('export_logs') }}" class="btn btn-secondary">
-      <i class="fas fa-file-arrow-down"></i> Export CSV
-    </a>
-  </div>
-</div>
-
-<!-- Log Stats Tiles -->
 <div class="row g-4 mb-4">
-  <div class="col-6 col-md-3">
-    <div class="card card-info mb-0">
-      <span class="card-label">Database</span>
-      <div class="metric-number">{{ logs_stats.total }}</div>
-      <div class="text-xs text-muted">Total audit records</div>
-    </div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="card card-danger mb-0">
-      <span class="card-label">Threats</span>
-      <div class="metric-number" style="color: var(--danger);">{{ logs_stats.threats }}</div>
-      <div class="text-xs text-muted">Confirmed malicious</div>
-    </div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="card card-safe mb-0">
-      <span class="card-label">Safe</span>
-      <div class="metric-number" style="color: var(--safe);">{{ logs_stats.safe }}</div>
-      <div class="text-xs text-muted">Normal connections</div>
-    </div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="card card-warn mb-0">
-      <span class="card-label">Threat Rate</span>
-      <div class="metric-number" style="color: var(--warn);">{{ logs_stats.threat_pct }}%</div>
-      <div class="text-xs text-muted">Global detection avg</div>
-    </div>
-  </div>
-</div>
-
-<!-- Filters Card -->
-<div class="card">
-  <div class="card-header mb-3">
-    <span class="card-label">Filter Data</span>
-    <h3 class="card-title">Search and Refine Logs</h3>
-  </div>
-  <div class="row g-3">
-    <div class="col-12 col-md-4">
-      <label class="form-label">Search</label>
-      <div class="position-relative">
-        <i class="fas fa-search position-absolute" style="left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 14px;"></i>
-        <input type="text" id="search" class="form-control" style="padding-left: 36px;" placeholder="Search file, type, timestamp..." oninput="filterTable()">
+  <div class="col-12">
+    <!-- Comprehensive Filter Bar -->
+    <div class="card p-3 shadow-sm border-0">
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-3">
+          <label class="label-caption mb-1">Search Events</label>
+          <div class="position-relative">
+            <i class="fas fa-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+            <input type="text" id="search-input" class="form-control ps-5" placeholder="IP, type, or hash..." oninput="applyFilters()">
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="label-caption mb-1">Threat Type</label>
+          <select id="filter-type" class="form-select" onchange="applyFilters()">
+            <option value="all">All Types</option>
+            <option value="normal">Normal</option>
+            <option value="dos">DoS</option>
+            <option value="probe">Probe</option>
+            <option value="r2l">R2L</option>
+            <option value="u2r">U2R</option>
+            <option value="anomaly">Anomaly</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="label-caption mb-1">Severity</label>
+          <select id="filter-severity" class="form-select" onchange="applyFilters()">
+            <option value="all">All Levels</option>
+            <option value="Critical">Critical</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="label-caption mb-1">Date Range</label>
+          <input type="text" id="date-picker" class="form-control" placeholder="Select dates...">
+        </div>
+        <div class="col-6 col-md-2">
+          <button class="btn btn-cyber border w-100" onclick="resetFilters()">
+            <i class="fas fa-rotate-left"></i> Reset
+          </button>
+        </div>
       </div>
     </div>
-    <div class="col-6 col-md-2">
-      <label class="form-label">Attack Type</label>
-      <select id="filter-type" class="form-control" onchange="filterTable()">
-        <option value="">All Types</option>
-        <option value="normal">Normal</option>
-        <option value="dos">DoS</option>
-        <option value="probe">Probe</option>
-        <option value="r2l">R2L</option>
-        <option value="u2r">U2R</option>
-      </select>
-    </div>
-    <div class="col-6 col-md-2">
-      <label class="form-label">Severity</label>
-      <select id="filter-severity" class="form-control" onchange="filterTable()">
-        <option value="">All Severity</option>
-        <option value="critical">Critical</option>
-        <option value="high">High</option>
-        <option value="medium">Medium</option>
-        <option value="low">Low</option>
-      </select>
-    </div>
-    <div class="col-6 col-md-2">
-      <label class="form-label">Status</label>
-      <select id="filter-status" class="form-control" onchange="filterTable()">
-        <option value="">All Status</option>
-        <option value="1">Threats Only</option>
-        <option value="0">Safe Only</option>
-      </select>
-    </div>
-    <div class="col-6 col-md-2 d-flex align-items-end">
-      <button class="btn btn-secondary w-100" onclick="clearFilters()">
-        <i class="fas fa-xmark"></i> Clear
-      </button>
-    </div>
   </div>
 </div>
 
-<!-- Logs Table Card -->
-<div class="card">
-  <div class="card-header d-flex flex-row justify-content-between align-items-center">
-    <div>
-      <span class="card-label">Audit Table</span>
-      <h3 class="card-title">Detection Log History</h3>
+<!-- Bulk Actions & Table -->
+<div class="card p-0 border-0 shadow-sm overflow-hidden">
+  <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-3">
+      <div class="form-check ms-2">
+        <input type="checkbox" class="form-check-input" id="check-all" onclick="toggleAll(this)">
+      </div>
+      <div id="bulk-actions" style="display: none;">
+        <button class="btn btn-cyber border bg-white btn-sm"><i class="fas fa-trash me-1"></i> Delete</button>
+        <button class="btn btn-cyber border bg-white btn-sm ms-2"><i class="fas fa-file-export me-1"></i> Export</button>
+        <button class="btn btn-cyber border bg-white btn-sm ms-2" onclick="bulkMarkFP()"><i class="fas fa-tag me-1"></i> Mark FP</button>
+      </div>
     </div>
-    <div class="text-xs text-muted">
-      Showing <span id="visible-count" class="text-primary font-weight-bold">{{ logs|length }}</span> of {{ logs|length }} loaded records
+    <div class="d-flex gap-2">
+      <button class="btn btn-cyber btn-cyber-primary btn-sm"><i class="fas fa-download"></i> Export Page</button>
     </div>
   </div>
-  
+
   <div class="table-responsive">
-    <table class="table" id="logs-table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Source File</th>
-          <th>Type</th>
-          <th>Confidence</th>
-          <th>Severity</th>
+    <table class="table table-hover align-middle mb-0" id="logs-table">
+      <thead class="bg-light">
+        <tr class="label-caption">
+          <th style="width: 40px;"></th>
+          <th class="ps-3">ID</th>
           <th>Timestamp</th>
+          <th>Classification</th>
+          <th>Confidence</th>
+          <th>Source Context</th>
+          <th>Intel Match</th>
+          <th class="text-end pe-4">Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for row in logs %}
-        <tr data-text="{{ (row.filename or '')|lower }} {{ row.prediction|lower }} {{ row.severity|lower }} {{ row.timestamp|lower }}"
-            data-pred="{{ row.prediction }}"
-            data-threat="{{ '1' if row.is_threat else '0' }}"
-            data-severity="{{ row.severity|lower }}">
-          <td class="code-text">#{{ row.log_id }}</td>
-          <td class="text-truncate" style="max-width: 150px;" title="{{ row.filename }}">
-            <i class="fas fa-file-csv me-1 opacity-50"></i>{{ row.filename or '—' }}
-          </td>
+        <tr class="log-row" 
+            data-type="{{ row.prediction }}" 
+            data-severity="{{ row.severity }}"
+            data-text="{{ row.prediction }} {{ row.log_id }}">
           <td>
-            <span class="badge {{ 'badge-danger' if row.is_threat else 'badge-safe' }}">
+            <div class="form-check ms-2">
+              <input type="checkbox" class="form-check-input log-check" onclick="updateBulkUI()">
+            </div>
+          </td>
+          <td class="code-text small">#{{ row.log_id }}</td>
+          <td class="text-muted small">{{ row.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td>
+            <span class="badge bg-{{ 'danger' if row.is_threat else 'safe' }}-soft text-{{ 'danger' if row.is_threat else 'success' }} fw-bold">
               {{ row.prediction.upper() }}
             </span>
           </td>
           <td>
             <div class="d-flex align-items-center gap-2">
-              <div class="progress" style="width: 60px; height: 4px; background: var(--bg-elevated);">
-                <div class="progress-bar" style="width: {{ row.confidence }}%; background: {{ 'var(--danger)' if row.is_threat else 'var(--safe)' }};"></div>
+              <div class="progress" style="width: 50px; height: 4px;">
+                <div class="progress-bar bg-{{ 'danger' if row.is_threat else 'success' }}" style="width: {{ row.confidence }}%"></div>
               </div>
-              <span class="code-text">{{ row.confidence }}%</span>
+              <span class="small fw-medium">{{ row.confidence }}%</span>
             </div>
           </td>
-          <td>
-            <span class="badge badge-{{ row.severity|lower }}">{{ row.severity }}</span>
+          <td class="small">
+            <div class="fw-bold text-dark">Local File</div>
+            <div class="text-muted text-xs text-truncate" style="max-width: 120px;">{{ row.filename }}</div>
           </td>
-          <td class="code-text">{{ row.timestamp }}</td>
+          <td>
+            {% if row.is_threat %}
+            <span class="badge border text-danger bg-danger-soft">High Risk IP</span>
+            {% else %}
+            <span class="text-muted text-xs">—</span>
+            {% endif %}
+          </td>
+          <td class="text-end pe-4">
+            <div class="dropdown">
+              <button class="btn btn-link text-muted p-0" data-bs-toggle="dropdown">
+                <i class="fas fa-ellipsis-v"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0">
+                <li><a class="dropdown-item" href="#" onclick="showExplanation({{ row.log_id }})"><i class="fas fa-brain me-2"></i> View Reasoning</a></li>
+                <li><a class="dropdown-item" href="#"><i class="fas fa-file-invoice me-2"></i> Create Incident</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-warning" href="#"><i class="fas fa-tag me-2"></i> Mark False Positive</a></li>
+              </ul>
+            </div>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  
-  {% if not logs %}
-  <div class="text-center py-5">
-    <i class="fas fa-database fa-3x mb-3 opacity-10"></i>
-    <p class="text-muted">No detection logs found in database.</p>
-    <a href="{{ url_for('analyse') }}" class="btn btn-primary btn-sm">Analyse Now</a>
-  </div>
-  {% endif %}
-
-  <div id="no-results" class="text-center py-5" style="display: none;">
-    <i class="fas fa-filter fa-3x mb-3 opacity-10"></i>
-    <p class="text-muted">No records match your filter criteria.</p>
-    <button class="btn btn-ghost" onclick="clearFilters()">Reset Filters</button>
-  </div>
 </div>
-
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-function filterTable() {
-  const q        = document.getElementById('search').value.toLowerCase();
-  const type     = document.getElementById('filter-type').value;
-  const status   = document.getElementById('filter-status').value;
-  const severity = document.getElementById('filter-severity').value;
-  
-  const rows = document.querySelectorAll('#logs-table tbody tr');
-  let visible = 0;
-
-  rows.forEach(row => {
-    const text   = row.getAttribute('data-text');
-    const pred   = row.getAttribute('data-pred');
-    const threat = row.getAttribute('data-threat');
-    const sev    = row.getAttribute('data-severity');
-
-    const matchQ    = !q        || text.includes(q);
-    const matchT    = !type     || pred === type;
-    const matchS    = !status   || threat === status;
-    const matchSev  = !severity || sev === severity;
-
-    const show = matchQ && matchT && matchS && matchSev;
-    row.style.display = show ? '' : 'none';
-    if (show) visible++;
+  // Initialize Date Picker
+  flatpickr("#date-picker", {
+    mode: "range",
+    dateFormat: "Y-m-d",
+    maxDate: "today"
   });
 
-  document.getElementById('visible-count').textContent = visible;
-  document.getElementById('no-results').style.display = (visible === 0 && rows.length > 0) ? 'block' : 'none';
-}
+  // Filter Logic
+  function applyFilters() {
+    const search = document.getElementById('search-input').value.toLowerCase();
+    const type = document.getElementById('filter-type').value;
+    const severity = document.getElementById('filter-severity').value;
+    
+    document.querySelectorAll('.log-row').forEach(row => {
+      const textMatch = row.dataset.text.toLowerCase().includes(search);
+      const typeMatch = type === 'all' || row.dataset.type === type;
+      const sevMatch = severity === 'all' || row.dataset.severity === severity;
+      
+      row.style.display = (textMatch && typeMatch && sevMatch) ? '' : 'none';
+    });
+  }
 
-function clearFilters() {
-  document.getElementById('search').value = '';
-  document.getElementById('filter-type').value = '';
-  document.getElementById('filter-status').value = '';
-  document.getElementById('filter-severity').value = '';
-  filterTable();
-}
+  function resetFilters() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('filter-type').value = 'all';
+    document.getElementById('filter-severity').value = 'all';
+    applyFilters();
+  }
+
+  // Bulk Action Logic
+  function toggleAll(el) {
+    document.querySelectorAll('.log-check').forEach(chk => chk.checked = el.checked);
+    updateBulkUI();
+  }
+
+  function updateBulkUI() {
+    const checked = document.querySelectorAll('.log-check:checked').length;
+    document.getElementById('bulk-actions').style.display = checked > 0 ? 'flex' : 'none';
+  }
+
+  function bulkMarkFP() {
+    const ids = Array.from(document.querySelectorAll('.log-check:checked')).map(c => c.closest('tr').dataset.text.split(' ')[1]);
+    if(confirm(`Mark ${ids.length} entries as False Positives?`)) {
+      // POST to /api/logs/bulk-update
+      location.reload();
+    }
+  }
 </script>
 {% endblock %}

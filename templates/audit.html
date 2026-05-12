@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — audit.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}System Audit{% endblock %}
+{% block page_name %}Analyst Audit Log{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-4 shadow-sm border-0">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-md-4">
+      <label class="label-caption mb-1">Search Detail</label>
+      <input type="text" id="audit-search" class="form-control" placeholder="Action, user, or IP..." oninput="filterAudit()">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="label-caption mb-1">Status</label>
+      <select id="audit-status" class="form-select" onchange="filterAudit()">
+        <option value="all">All</option>
+        <option value="success">Success</option>
+        <option value="fail">Fail</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-3">
+      <button class="btn btn-cyber border bg-white w-100" onclick="location.reload()">
+        <i class="fas fa-rotate me-1"></i> Refresh Logs
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="card p-0 border-0 shadow-sm overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="audit-table">
+      <thead class="bg-light">
+        <tr class="text-xs">
+          <th class="ps-4">Timestamp</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Detail</th>
+          <th>IP Address</th>
+          <th class="text-end pe-4">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr class="audit-row" data-text="{{ log.action }} {{ log.username }} {{ log.ip_address }}" data-status="{{ log.status }}">
+          <td class="ps-4 code-text small text-muted">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td class="fw-bold text-dark">{{ log.username }}</td>
+          <td><span class="badge border text-dark bg-white">{{ log.action.replace('_', ' ').upper() }}</span></td>
+          <td class="small text-muted">{{ log.detail or 'No additional detail' }}</td>
+          <td class="code-text small">{{ log.ip_address }}</td>
+          <td class="text-end pe-4">
+            <span class="badge bg-{{ 'success' if log.status == 'success' else 'danger' }}-soft text-{{ 'success' if log.status == 'success' else 'danger' }}">
+              {{ log.status.upper() }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function filterAudit() {
+    const query = document.getElementById('audit-search').value.toLowerCase();
+    const status = document.getElementById('audit-status').value;
+    
+    document.querySelectorAll('.audit-row').forEach(row => {
+      const matchText = row.dataset.text.toLowerCase().includes(query);
+      const matchStatus = status === 'all' || row.dataset.status === status;
+      row.style.display = (matchText && matchStatus) ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}

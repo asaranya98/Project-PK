@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — ai_analyst.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}AI Analyst{% endblock %}
+{% block page_name %}AI Security Assistant{% endblock %}
+
+{% block content %}
+<style>
+  .chat-wrapper {
+    height: calc(100vh - 160px); background: white; border-radius: var(--radius-lg);
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-md);
+  }
+  .chat-header { padding: 20px 30px; border-bottom: 1px solid var(--border); background: var(--bg-elevated); }
+  .chat-messages { flex: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+  .chat-input-area { padding: 20px 30px; border-top: 1px solid var(--border); background: white; }
+  
+  .msg { max-width: 80%; padding: 15px 20px; border-radius: var(--radius-md); position: relative; }
+  .msg-user { align-self: flex-end; background: var(--accent); color: white; border-bottom-right-radius: 2px; }
+  .msg-ai { align-self: flex-start; background: var(--bg-elevated); color: var(--text-primary); border-bottom-left-radius: 2px; border: 1px solid var(--border); }
+  
+  .typing-dot { width: 6px; height: 6px; background: var(--text-muted); border-radius: 50%; display: inline-block; animation: bounce 1s infinite; }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+  .chip { cursor: pointer; transition: 0.2s; border: 1px solid var(--border); background: white; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 500; }
+  .chip:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+</style>
+
+<div class="chat-wrapper">
+  <div class="chat-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded-circle bg-accent-soft p-2">
+        <i class="fas fa-robot text-primary fs-4"></i>
+      </div>
+      <div>
+        <h3 class="mb-0">CyberSentinel AI</h3>
+        <span class="text-xs text-success"><i class="fas fa-circle me-1" style="font-size: 8px;"></i> Claude 3.5 Sonnet Active</span>
+      </div>
+    </div>
+    <button class="btn btn-cyber border bg-white btn-sm" onclick="clearChat()">
+      <i class="fas fa-trash-can me-1"></i> Clear History
+    </button>
+  </div>
+
+  <div class="chat-messages" id="chat-messages">
+    <!-- AI Welcome -->
+    <div class="msg msg-ai shadow-sm">
+      <div class="fw-bold small mb-1 text-primary">CyberSentinel AI</div>
+      Greetings, Analyst. I have processed your recent telemetry data. I can help you summarize today's threats, investigate specific IPs, or explain model reasoning. How can I assist your investigation?
+    </div>
+  </div>
+
+  <div class="chat-input-area">
+    <div class="d-flex gap-2 mb-3 overflow-x-auto pb-2" id="suggestion-chips">
+      <div class="chip" onclick="askAI('Summarize today\'s threats')">Summarize today's threats</div>
+      <div class="chip" onclick="askAI('What was the peak attack hour?')">Peak attack hour?</div>
+      <div class="chip" onclick="askAI('Show critical detections this week')">Critical detections this week</div>
+      <div class="chip" onclick="askAI('Explain my security posture score')">Explain my security score</div>
+    </div>
+    
+    <div class="position-relative">
+      <textarea id="ai-input" class="form-control border-2" rows="1" placeholder="Type your security query..." 
+                style="padding-right: 60px; border-radius: var(--radius-md); resize: none;" onkeydown="handleKey(event)"></textarea>
+      <button class="btn btn-primary position-absolute end-0 top-50 translate-middle-y me-2" 
+              style="width: 40px; height: 40px; border-radius: 50%;" onclick="sendMessage()">
+        <i class="fas fa-paper-plane"></i>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+  const msgContainer = document.getElementById('chat-messages');
+  const input = document.getElementById('ai-input');
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function sendMessage() {
+    const text = input.value.trim();
+    if (!text) return;
+    
+    addMessage(text, 'user');
+    input.value = '';
+    
+    // Typing indicator
+    const typing = addMessage('<div class="typing-dot"></div><div class="typing-dot mx-1" style="animation-delay: 0.2s"></div><div class="typing-dot" style="animation-delay: 0.4s"></div>', 'ai', true);
+    
+    // Send to Backend
+    fetch('/ai-analyst/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+      body: JSON.stringify({ message: text })
+    })
+    .then(r => r.json())
+    .then(data => {
+      typing.remove();
+      addMessage(data.response, 'ai');
+    })
+    .catch(() => {
+      typing.remove();
+      addMessage("I'm sorry, I'm having trouble connecting to the intelligence server.", 'ai');
+    });
+  }
+
+  function addMessage(content, role, isHTML = false) {
+    const div = document.createElement('div');
+    div.className = `msg msg-${role} shadow-sm`;
+    if (role === 'ai' && !isHTML) {
+      div.innerHTML = `<div class="fw-bold small mb-1 text-primary">CyberSentinel AI</div>${marked.parse(content)}`;
+    } else {
+      div.innerHTML = content;
+    }
+    msgContainer.appendChild(div);
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+    return div;
+  }
+
+  function askAI(text) {
+    input.value = text;
+    sendMessage();
+  }
+
+  function clearChat() {
+    msgContainer.innerHTML = '';
+    addMessage("Chat history cleared. How can I help?", 'ai');
+  }
+</script>
+{% endblock %}

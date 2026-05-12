@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — incidents_detail.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}Incident #{{ incident.id }}{% endblock %}
+{% block page_name %}Incident Investigation{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Left Side: Main Content -->
+  <div class="col-12 col-lg-8">
+    <div class="card p-4 card-{{ 'danger' if incident.severity == 'Critical' else 'warn' }}">
+      <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-{{ 'danger' if incident.severity == 'Critical' else 'warn' }}-soft text-{{ 'danger' if incident.severity == 'Critical' else 'warning' }} px-3">
+              {{ incident.severity }} Priority
+            </span>
+            <span class="text-muted small">Created: {{ incident.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+          </div>
+          <h1>{{ incident.title }}</h1>
+        </div>
+        <div class="dropdown">
+          <button class="btn btn-cyber border bg-white dropdown-toggle" data-bs-toggle="dropdown">
+            Actions
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0">
+            <li><a class="dropdown-item" href="#"><i class="fas fa-file-pdf me-2"></i> Export as PDF</a></li>
+            <li><a class="dropdown-item" href="#"><i class="fas fa-link me-2"></i> Link to Case</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-trash me-2"></i> Delete Incident</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <h3 class="mb-3">Description</h3>
+        <p class="text-secondary fs-5">{{ incident.description or 'No description provided.' }}</p>
+      </div>
+
+      <div class="mb-5">
+        <h3 class="mb-3">Related Security Logs</h3>
+        <div class="table-responsive border rounded">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="bg-light">
+              <tr class="text-xs">
+                <th class="ps-3">Log ID</th>
+                <th>Classification</th>
+                <th>Confidence</th>
+                <th>Time</th>
+                <th class="text-end pe-3">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="ps-3 code-text">#1024</td>
+                <td><span class="badge bg-danger-soft text-danger">DOS ATTACK</span></td>
+                <td>98.2%</td>
+                <td class="text-muted small">14:22:18</td>
+                <td class="text-end pe-3"><button class="btn btn-link btn-sm p-0">View</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="mb-3">Case Notes</h3>
+        <div class="bg-light p-3 rounded-3 mb-4" style="max-height: 400px; overflow-y: auto;">
+          <div class="d-flex gap-3 mb-4">
+            <div class="rounded-circle bg-primary text-white text-xs d-flex align-items-center justify-content-center flex-shrink-0" style="width:32px; height:32px;">SA</div>
+            <div>
+              <div class="fw-bold text-dark small mb-1">Saranya Analyst <span class="text-muted fw-normal ms-2 small">10 mins ago</span></div>
+              <div class="text-secondary small">Initial investigation suggests a distributed attack targeting our web layer. Correlating with IOC library...</div>
+            </div>
+          </div>
+          {% if incident.notes %}
+          <div class="text-secondary small">{{ incident.notes }}</div>
+          {% endif %}
+        </div>
+        
+        <form id="note-form">
+          <textarea class="form-control mb-3" rows="3" placeholder="Add a note or update to this incident..."></textarea>
+          <div class="d-flex justify-content-end">
+            <button class="btn btn-cyber btn-cyber-primary">Post Note</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Sidebar Meta -->
+  <div class="col-12 col-lg-4">
+    <div class="card p-4 mb-4">
+      <h3 class="mb-4">Status & Assignment</h3>
+      
+      <div class="mb-4">
+        <label class="label-caption mb-2">Current Status</label>
+        <select class="form-select border-0 bg-light fw-bold" onchange="updateStatus(this.value)">
+          <option value="open" {{ 'selected' if incident.status == 'open' }}>Open</option>
+          <option value="investigating" {{ 'selected' if incident.status == 'investigating' }}>Investigating</option>
+          <option value="resolved" {{ 'selected' if incident.status == 'resolved' }}>Resolved</option>
+        </select>
+      </div>
+
+      <div class="mb-4">
+        <label class="label-caption mb-2">Assigned Analyst</label>
+        <div class="d-flex align-items-center gap-3 p-2 border rounded-3">
+          <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:40px; height:40px;">SA</div>
+          <div>
+            <div class="fw-bold text-dark small">Saranya Analyst</div>
+            <div class="text-xs text-muted">Lead Responder</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-cyber border w-100 mb-3" onclick="alert('Resolving incident...')">
+        <i class="fas fa-check-circle me-2"></i> Resolve Incident
+      </button>
+    </div>
+
+    <div class="card p-4">
+      <h3 class="mb-4">Audit Timeline</h3>
+      <div class="timeline">
+        <div class="d-flex gap-3 mb-4 position-relative">
+          <div class="timeline-line"></div>
+          <div class="timeline-dot bg-success"></div>
+          <div>
+            <div class="fw-bold text-dark small">Incident Created</div>
+            <div class="text-xs text-muted">{{ incident.created_at.strftime('%H:%M') }}</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3 position-relative">
+          <div class="timeline-dot bg-primary"></div>
+          <div>
+            <div class="fw-bold text-dark small">Auto-Assigned</div>
+            <div class="text-xs text-muted">System (v3.0)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .timeline-dot { width: 12px; height: 12px; border-radius: 50%; z-index: 2; margin-top: 4px; }
+  .timeline-line { position: absolute; left: 5px; top: 16px; width: 2px; height: 30px; background: var(--border); z-index: 1; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function updateStatus(val) {
+    console.log("Status updated to:", val);
+    // PATCH /api/incidents/<id>
+    Toastify({ text: `Status updated to ${val.toUpperCase()}`, backgroundColor: "var(--accent)" }).showToast();
+  }
+</script>
+{% endblock %}

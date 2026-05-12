@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — incidents.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}Incident Management{% endblock %}
+{% block page_name %}Incident Response Center{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div class="btn-group border bg-white rounded-pill p-1 shadow-sm">
+    <button class="btn btn-sm rounded-pill px-4 active" id="btn-kanban" onclick="setView('kanban')">
+      <i class="fas fa-columns me-2"></i> Kanban
+    </button>
+    <button class="btn btn-sm rounded-pill px-4" id="btn-list" onclick="setView('list')">
+      <i class="fas fa-list me-2"></i> List
+    </button>
+  </div>
+  
+  <button class="btn btn-cyber btn-cyber-primary" data-bs-toggle="offcanvas" data-bs-target="#newIncidentPanel">
+    <i class="fas fa-plus"></i> New Incident
+  </button>
+</div>
+
+<!-- Kanban View -->
+<div id="view-kanban" class="row g-4">
+  {% for col in [
+    ('open', 'Open', 'primary', 'fa-folder-open'),
+    ('investigating', 'Investigating', 'warn', 'fa-magnifying-glass'),
+    ('resolved', 'Resolved', 'safe', 'fa-check-double')
+  ] %}
+  <div class="col-12 col-lg-4">
+    <div class="card p-0 border-0 bg-transparent shadow-none mb-0">
+      <div class="d-flex align-items-center justify-content-between mb-3 px-2">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-circle bg-{{ col[2] }}-soft text-{{ col[2] if col[2] != 'safe' else 'success' }} d-flex align-items-center justify-content-center" style="width:32px; height:32px;">
+            <i class="fas {{ col[3] }}"></i>
+          </div>
+          <h3 class="mb-0 text-dark">{{ col[1] }}</h3>
+          <span class="badge bg-light text-muted border rounded-pill px-2">0</span>
+        </div>
+      </div>
+      
+      <div class="kanban-column p-2 rounded-3 bg-{{ col[2] }}-soft border border-dashed border-{{ col[2] }}" 
+           id="col-{{ col[0] }}" style="min-height: 600px;">
+        <!-- Incident Cards -->
+        {% for inc in incidents if inc.status == col[0] %}
+        <div class="card p-3 border-0 shadow-sm mb-3 cursor-grab" 
+             style="border-left: 4px solid var(--{{ 'danger' if inc.severity == 'Critical' else 'warn' if inc.severity == 'High' else 'info' }}) !important;"
+             onclick="window.location.href='/incidents/{{ inc.id }}'">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="badge bg-{{ 'danger' if inc.severity == 'Critical' else 'warn' }}-soft text-{{ 'danger' if inc.severity == 'Critical' else 'warning' }} text-xs">
+              {{ inc.severity }}
+            </span>
+            <span class="text-xs text-muted">#{{ inc.id }}</span>
+          </div>
+          <div class="fw-bold text-dark small mb-3">{{ inc.title }}</div>
+          <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex -space-x-2">
+              <div class="rounded-circle bg-primary text-white text-xs d-flex align-items-center justify-content-center border border-white" style="width:24px; height:24px;">SA</div>
+            </div>
+            <div class="text-xs text-muted"><i class="far fa-clock me-1"></i> 2h ago</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- List View (Hidden by default) -->
+<div id="view-list" style="display: none;">
+  <div class="card p-0 border-0 shadow-sm overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-light">
+          <tr>
+            <th class="ps-4">ID</th>
+            <th>Title</th>
+            <th>Severity</th>
+            <th>Status</th>
+            <th>Assignee</th>
+            <th>Created</th>
+            <th class="text-end pe-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inc in incidents %}
+          <tr>
+            <td class="ps-4 code-text">#{{ inc.id }}</td>
+            <td class="fw-bold text-dark">{{ inc.title }}</td>
+            <td><span class="badge bg-{{ 'danger' if inc.severity == 'Critical' else 'warn' }}-soft text-{{ 'danger' if inc.severity == 'Critical' else 'warning' }}">{{ inc.severity }}</span></td>
+            <td><span class="badge border text-capitalize">{{ inc.status }}</span></td>
+            <td>SA Analyst</td>
+            <td class="text-muted small">{{ inc.created_at.strftime('%Y-%m-%d') }}</td>
+            <td class="text-end pe-4">
+              <a href="{{ url_for('incident_detail', id=inc.id) }}" class="btn btn-cyber border btn-sm">Manage</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Slide-over Panel for New Incident -->
+<div class="offcanvas offcanvas-end border-0 shadow-lg" tabindex="-1" id="newIncidentPanel" style="width: 450px;">
+  <div class="offcanvas-header p-4 border-bottom">
+    <h2 class="offcanvas-title fs-4">New Incident Ticket</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body p-4">
+    <form id="new-incident-form">
+      <div class="mb-3">
+        <label class="label-caption mb-1">Incident Title</label>
+        <input type="text" class="form-control" placeholder="e.g. Unusual traffic burst on port 80" required>
+      </div>
+      <div class="mb-3">
+        <label class="label-caption mb-1">Severity</label>
+        <select class="form-select">
+          <option value="Critical">Critical</option>
+          <option value="High">High</option>
+          <option value="Medium" selected>Medium</option>
+          <option value="Low">Low</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="label-caption mb-1">Description</label>
+        <textarea class="form-control" rows="4" placeholder="Detail the threat context..."></textarea>
+      </div>
+      <div class="mb-4">
+        <label class="label-caption mb-1">Assign Analyst</label>
+        <select class="form-select">
+          <option value="1">{{ session.username }} (You)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-cyber btn-cyber-primary w-100 py-3 justify-content-center">
+        Create Ticket
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script>
+  // View Toggle
+  function setView(view) {
+    document.getElementById('view-kanban').style.display = (view === 'kanban' ? 'row' : 'none');
+    document.getElementById('view-list').style.display = (view === 'list' ? 'block' : 'none');
+    document.getElementById('btn-kanban').classList.toggle('active', view === 'kanban');
+    document.getElementById('btn-list').classList.toggle('active', view === 'list');
+  }
+
+  // Kanban Drag & Drop
+  ['col-open', 'col-investigating', 'col-resolved'].forEach(id => {
+    new Sortable(document.getElementById(id), {
+      group: 'incidents',
+      animation: 150,
+      ghostClass: 'opacity-50',
+      onEnd: function(evt) {
+        const incidentId = evt.item.dataset.id;
+        const newStatus = evt.to.id.replace('col-', '');
+        console.log(`Updating incident ${incidentId} to ${newStatus}`);
+        // API call to PATCH /api/incidents/<id>
+      }
+    });
+  });
+</script>
+{% endblock %}

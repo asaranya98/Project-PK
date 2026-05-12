@@ -1,0 +1,47 @@
+# ============================================================
+# CyberSentinel ICTDS v3.0 — docker-compose.yml
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "5001:5001"
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./model:/app/model
+      - ./instance:/app/instance
+    depends_on:
+      - redis
+    command: gunicorn --worker-class eventlet -w 1 --bind 0.0.0.0:5001 app:app
+
+  celery_worker:
+    build: .
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./model:/app/model
+    command: celery -A celery_worker worker --loglevel=info
+    depends_on:
+      - redis
+
+  celery_beat:
+    build: .
+    env_file: .env
+    command: celery -A celery_worker beat --loglevel=info
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  redis_data:

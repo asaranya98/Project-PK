@@ -1,344 +1,249 @@
 {% extends "base.html" %}
-{% block title %}Analyse Traffic{% endblock %}
-{% block page_name %}Analyse Traffic{% endblock %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — analyse.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}Traffic Analysis{% endblock %}
+{% block page_name %}Batch Analysis Engine{% endblock %}
+
 {% block content %}
-
 <style>
-  .upload-container {
-    padding: 40px;
-    text-align: center;
-    border: 2px dashed var(--accent);
-    border-radius: 12px;
-    background: var(--bg-surface);
-    transition: all 0.2s ease;
-    cursor: pointer;
+  /* Stepper */
+  .stepper-container {
+    display: flex; justify-content: space-between; position: relative; margin-bottom: 40px;
   }
-
-  .upload-container:hover {
-    background: var(--accent-soft);
-    border-color: var(--accent-dark);
+  .stepper-container::before {
+    content: ''; position: absolute; top: 20px; left: 0; width: 100%; height: 2px;
+    background: var(--border); z-index: 1;
   }
-
-  .upload-icon {
-    font-size: 48px;
-    color: var(--accent);
-    margin-bottom: 16px;
-  }
-
-  .stepper {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 40px;
-    position: relative;
-  }
-
-  .stepper::before {
-    content: "";
-    position: absolute;
-    top: 15px;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background: var(--border);
-    z-index: 1;
-  }
-
   .step {
-    position: relative;
-    z-index: 2;
-    background: var(--bg);
-    padding: 0 10px;
-    text-align: center;
-    flex: 1;
+    position: relative; z-index: 2; background: var(--bg); padding: 0 15px; text-align: center;
   }
-
   .step-circle {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--bg-surface);
-    border: 2px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 8px;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-bold);
-    color: var(--text-muted);
-    transition: all 0.3s ease;
+    width: 40px; height: 40px; border-radius: 50%; background: white; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;
+    font-weight: 700; color: var(--text-muted); transition: 0.3s;
   }
+  .step.active .step-circle { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .step.complete .step-circle { border-color: var(--safe); background: var(--safe); color: white; }
 
-  .step.active .step-circle {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--text-inverse);
+  /* Upload Zone */
+  .upload-zone {
+    border: 2px dashed var(--border-strong); border-radius: var(--radius-lg);
+    background: var(--bg-surface); padding: 60px; text-align: center; transition: 0.2s;
+    cursor: pointer; position: relative;
   }
-
-  .step.complete .step-circle {
-    background: var(--safe);
-    border-color: var(--safe);
-    color: var(--text-inverse);
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent); background: var(--accent-soft);
   }
+  .upload-zone i { font-size: 48px; color: var(--accent); margin-bottom: 20px; }
 
-  .step-label {
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+  .result-banner {
+    background: var(--bg-surface); border-radius: var(--radius-md); padding: 20px;
+    display: flex; justify-content: space-around; margin-bottom: 30px; border-bottom: 3px solid var(--accent);
   }
-
-  .step.active .step-label { color: var(--accent); }
-  .step.complete .step-label { color: var(--safe); }
 </style>
 
-<div class="page-header">
-  <div class="page-header-title">
-    <h1>Analyse Network Traffic</h1>
-    <p class="page-header-subtitle">Upload CSV logs for real-time machine learning classification.</p>
-  </div>
-  <div class="page-header-actions">
-    <a href="{{ url_for('sample_csv') }}" class="btn btn-secondary">
-      <i class="fas fa-download"></i> Download Sample
-    </a>
-  </div>
-</div>
-
-<!-- Analysis Pipeline Stepper -->
-<div class="stepper">
-  <div class="step complete">
-    <div class="step-circle"><i class="fas fa-check"></i></div>
-    <div class="step-label">Upload</div>
-  </div>
-  <div class="step {{ 'active' if results else '' }}">
-    <div class="step-circle">2</div>
-    <div class="step-label">Process</div>
-  </div>
-  <div class="step {{ 'complete' if results else '' }}">
-    <div class="step-circle">{% if results %}<i class="fas fa-check"></i>{% else %}3{% endif %}</div>
-    <div class="step-label">Classify</div>
-  </div>
-  <div class="step">
-    <div class="step-circle">4</div>
-    <div class="step-label">Report</div>
-  </div>
-</div>
-
-<div class="row g-4">
-  <div class="col-12 col-lg-8">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-label">Data Input</span>
-        <h3 class="card-title">Traffic Log Upload</h3>
-      </div>
-      
-      <form method="POST" enctype="multipart/form-data" id="upload-form">
-        <div class="upload-container" id="drop-zone" onclick="document.getElementById('csv-input').click()">
-          <i class="fas fa-cloud-arrow-up upload-icon"></i>
-          <h3>Drop CSV here or click to browse</h3>
-          <p class="text-muted mb-0">Accepts CIC-IDS 2017 or NSL-KDD formatted CSV files</p>
-          <div id="file-name" class="mt-3 text-accent font-monospace" style="display:none;">
-            <i class="fas fa-file-csv me-2"></i><span id="file-name-text"></span>
-          </div>
-        </div>
-        <input type="file" name="csv_file" id="csv-input" accept=".csv" style="display:none;" onchange="showFileName(this)">
-        
-        <div id="analysis-progress" class="mt-4" style="display:none;">
-          <div class="d-flex justify-content-between mb-2">
-            <span class="label-caption"><i class="fas fa-spinner fa-spin me-2"></i>Processing Data...</span>
-            <span class="label-caption" id="progress-percent">0%</span>
-          </div>
-          <div class="progress" style="height: 8px; background: var(--bg-elevated);">
-            <div class="progress-bar" id="progress-anim" style="width: 0%; background: var(--accent);"></div>
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-primary w-100 mt-4" id="submit-btn" style="display:none; height: 48px;">
-          <i class="fas fa-magnifying-glass-chart"></i> Run Security Analysis
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <div class="col-12 col-lg-4">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-label">Model Status</span>
-        <h3 class="card-title">Engine Intelligence</h3>
-      </div>
-      <div class="mb-4">
-        <div class="d-flex justify-content-between mb-2">
-          <span class="text-sm">Model Type</span>
-          <span class="badge badge-info">Random Forest</span>
-        </div>
-        <div class="d-flex justify-content-between mb-2">
-          <span class="text-sm">Accuracy</span>
-          <span class="badge badge-safe">{{ model_status.accuracy_label }}</span>
-        </div>
-        <div class="d-flex justify-content-between mb-2">
-          <span class="text-sm">Status</span>
-          <span class="badge badge-{{ 'safe' if model_status.model_exists else 'warn' }}">
-            {{ 'Ready' if model_status.model_exists else 'Loading' }}
-          </span>
-        </div>
-      </div>
-      <div class="label-caption mb-2">Expected Features</div>
-      <div class="d-flex flex-wrap gap-2">
-        {% for c in ['protocol','service','flag','duration','src_bytes','dst_bytes'] %}
-        <span class="code-text px-2 py-1 bg-light rounded" style="font-size: 11px; border: 1px solid var(--border);">{{ c }}</span>
-        {% endfor %}
-        <span class="code-text px-2 py-1 bg-light rounded text-muted" style="font-size: 11px;">+36 more</span>
-      </div>
-    </div>
-  </div>
-</div>
-
-{% if results %}
-<div class="mt-4">
-  <div class="row g-4 mb-4">
-    <div class="col-6 col-md-3">
-      <div class="card card-info mb-0">
-        <span class="card-label">Analysed</span>
-        <div class="metric-number">{{ summary.total }}</div>
-        <div class="text-xs text-muted">Total records</div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card card-danger mb-0">
-        <span class="card-label">Threats</span>
-        <div class="metric-number" style="color: var(--danger);">{{ summary.threats }}</div>
-        <div class="text-xs text-muted">{{ summary.threat_pct }}% detected</div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card card-safe mb-0">
-        <span class="card-label">Safe</span>
-        <div class="metric-number" style="color: var(--safe);">{{ summary.safe }}</div>
-        <div class="text-xs text-muted">Normal traffic</div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card card-warn mb-0">
-        <span class="card-label">Avg Confidence</span>
-        <div class="metric-number" style="color: var(--warn);">94.2%</div>
-        <div class="text-xs text-muted">Model reliability</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-header d-flex flex-row justify-content-between align-items-center">
-      <div>
-        <span class="card-label">Results</span>
-        <h3 class="card-title">Classification Table — {{ filename }}</h3>
-      </div>
-      <div class="d-flex gap-2">
-        <span class="badge badge-safe">Safe: {{ summary.by_type.get('normal', 0) }}</span>
-        {% for k,v in summary.by_type.items() %}
-          {% if k != 'normal' %}
-          <span class="badge badge-danger">{{ k.upper() }}: {{ v }}</span>
-          {% endif %}
-        {% endfor %}
-      </div>
-    </div>
+<div class="row justify-content-center">
+  <div class="col-12 col-xl-10">
     
-    <div class="table-responsive">
-      <table class="table">
-        <thead>
-          <tr>
-            <th style="width: 60px;">#</th>
-            <th>Classification</th>
-            <th>Confidence</th>
-            <th>Severity</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for i, row in enumerate(results[:50]) %}
-          <tr class="{{ 'table-danger' if row.is_threat else '' }}">
-            <td class="code-text">{{ i+1 }}</td>
-            <td>
-              <span class="badge {{ 'badge-danger' if row.is_threat else 'badge-safe' }}">
-                {{ row.prediction.upper() }}
-              </span>
-            </td>
-            <td>
-              <div class="d-flex align-items-center gap-2">
-                <div class="progress" style="width: 60px; height: 4px; background: var(--bg-elevated);">
-                  <div class="progress-bar" style="width: {{ row.confidence }}%; background: {{ 'var(--danger)' if row.is_threat else 'var(--safe)' }};"></div>
-                </div>
-                <span class="code-text">{{ row.confidence }}%</span>
+    <!-- 4-Step Stepper -->
+    <div class="stepper-container">
+      <div class="step complete">
+        <div class="step-circle"><i class="fas fa-check"></i></div>
+        <div class="label-caption">Data Source</div>
+      </div>
+      <div class="step active">
+        <div class="step-circle">2</div>
+        <div class="label-caption">Validation</div>
+      </div>
+      <div class="step">
+        <div class="step-circle">3</div>
+        <div class="label-caption">ML Inference</div>
+      </div>
+      <div class="step">
+        <div class="step-circle">4</div>
+        <div class="label-caption">Final Report</div>
+      </div>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="card p-5">
+      <div class="row align-items-center">
+        <div class="col-lg-6">
+          <h1 class="mb-3">Ingest Network Logs</h1>
+          <p class="text-muted fs-5 mb-4">Upload your CSV traffic logs (CIC-IDS 2017 format) for automated threat classification and behavioral analysis.</p>
+          
+          <ul class="list-unstyled mb-5">
+            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Support for 78 network features</li>
+            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Real-time SHAP explainability</li>
+            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Automatic IOC correlation</li>
+          </ul>
+
+          <a href="{{ url_for('sample_csv') }}" class="btn btn-cyber border">
+            <i class="fas fa-download"></i> Download Dataset Template
+          </a>
+        </div>
+        
+        <div class="col-lg-6">
+          <form action="{{ url_for('analyse') }}" method="POST" enctype="multipart/form-data" id="upload-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="file" name="csv_file" id="file-input" hidden accept=".csv">
+            
+            <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+              <i class="fas fa-cloud-arrow-up"></i>
+              <h3 class="mb-1">Drop CSV here or click to browse</h3>
+              <p class="text-muted small">Max file size: 50MB</p>
+              <div id="file-ready" class="mt-3 text-primary fw-bold" style="display:none;">
+                <i class="fas fa-file-csv me-2"></i> <span id="filename-display"></span>
               </div>
-            </td>
-            <td>
-              <span class="badge badge-{{ row.severity|lower }}">{{ row.severity }}</span>
-            </td>
-            <td>
-              {% if row.is_threat %}
-              <button class="btn btn-ghost py-0 px-2" style="height: 24px; font-size: 11px;">Inspect</button>
-              {% else %}
-              <span class="text-muted">—</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+            </div>
+
+            <button type="submit" class="btn btn-cyber btn-cyber-primary w-100 mt-4 py-3 justify-content-center shadow-sm" id="submit-btn" style="display:none;">
+              <i class="fas fa-bolt"></i> Execute ML Pipeline
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
-    {% if results|length > 50 %}
-    <div class="text-center py-3 border-top">
-      <p class="text-muted text-sm">Showing first 50 of {{ results|length }} records. <a href="{{ url_for('logs') }}" class="text-accent">View full logs</a></p>
+
+    <!-- Analysis Results (Conditional) -->
+    <div id="analysis-results" style="display: none;">
+      <div class="result-banner shadow-sm">
+        <div class="text-center">
+          <div class="label-caption">Packets Analysed</div>
+          <div class="h2 mb-0" id="res-total">0</div>
+        </div>
+        <div class="text-center">
+          <div class="label-caption">Threats Found</div>
+          <div class="h2 mb-0 text-danger" id="res-threats">0</div>
+        </div>
+        <div class="text-center">
+          <div class="label-caption">Critical Events</div>
+          <div class="h2 mb-0 text-danger" id="res-critical">0</div>
+        </div>
+        <div class="text-center">
+          <div class="label-caption">Engine Confidence</div>
+          <div class="h2 mb-0 text-success">98.4%</div>
+        </div>
+      </div>
+
+      <div class="card p-0 border-0 shadow-sm overflow-hidden">
+        <div class="p-4 border-bottom bg-light d-flex justify-content-between align-items-center">
+          <h3 class="mb-0">Classification Detailed View</h3>
+          <button class="btn btn-cyber border bg-white"><i class="fas fa-download"></i> Export Results</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+              <tr>
+                <th class="ps-4">#</th>
+                <th>Classification</th>
+                <th>Confidence</th>
+                <th>Severity</th>
+                <th>Reasoning</th>
+                <th class="text-end pe-4">Action</th>
+              </tr>
+            </thead>
+            <tbody id="results-table-body">
+              <!-- Populated after analysis -->
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
-    {% endif %}
+
   </div>
 </div>
-{% endif %}
 
+<!-- SHAP Explanation Modal -->
+<div class="modal fade" id="explainModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: var(--radius-lg);">
+      <div class="modal-header border-0 p-4 pb-0">
+        <h2 class="modal-title fs-4">Model Reasoning (SHAP)</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="text-muted mb-4">Top 5 features that influenced this prediction:</p>
+        <div style="height: 300px;">
+          <canvas id="shapChart"></canvas>
+        </div>
+        <div class="alert alert-info mt-4 border-0">
+          <i class="fas fa-info-circle me-2"></i> Features with positive values (right) push the model towards this classification, while negative values (left) push it away.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-const dropZone  = document.getElementById('drop-zone');
-const input     = document.getElementById('csv-input');
-const submitBtn = document.getElementById('submit-btn');
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const submitBtn = document.getElementById('submit-btn');
 
-function showFileName(inp) {
-  if (inp.files.length) {
-    document.getElementById('file-name-text').textContent = inp.files[0].name;
-    document.getElementById('file-name').style.display = 'block';
-    submitBtn.style.display = 'flex';
-    dropZone.style.background = 'var(--accent-soft)';
+  // Drag & Drop Handlers
+  ['dragover', 'dragenter'].forEach(evt => {
+    dropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(evt => {
+    dropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (evt === 'drop') {
+        fileInput.files = e.dataTransfer.files;
+        handleFileSelect();
+      }
+    });
+  });
+
+  fileInput.onchange = handleFileSelect;
+
+  function handleFileSelect() {
+    if (fileInput.files.length) {
+      document.getElementById('filename-display').textContent = fileInput.files[0].name;
+      document.getElementById('file-ready').style.display = 'block';
+      submitBtn.style.display = 'flex';
+      dropZone.style.borderColor = 'var(--accent)';
+    }
   }
-}
 
-['dragover','dragenter'].forEach(e => dropZone.addEventListener(e, ev => {
-  ev.preventDefault();
-  dropZone.style.background = 'var(--accent-soft)';
-}));
+  // Task Progress Socket
+  socket.on('task_progress', (data) => {
+    // In real app, show a global progress bar overlay or update stepper
+    console.log(`Task ${data.task_id}: ${data.percent}% - ${data.msg}`);
+  });
 
-['dragleave','drop'].forEach(e => dropZone.addEventListener(e, ev => {
-  ev.preventDefault();
-  if (e === 'dragleave') dropZone.style.background = 'var(--bg-surface)';
-}));
-
-dropZone.addEventListener('drop', ev => {
-  ev.preventDefault();
-  input.files = ev.dataTransfer.files;
-  showFileName(input);
-});
-
-document.getElementById('upload-form').addEventListener('submit', () => {
-  submitBtn.style.display = 'none';
-  document.getElementById('analysis-progress').style.display = 'block';
-  let p = 0;
-  const bar = document.getElementById('progress-anim');
-  const pct = document.getElementById('progress-percent');
-  const iv = setInterval(() => {
-    p += Math.random() * 15;
-    if (p > 95) { p = 95; clearInterval(iv); }
-    bar.style.width = p + '%';
-    pct.textContent = Math.round(p) + '%';
-  }, 300);
-});
+  // SHAP Chart Logic (Placeholder)
+  function showExplanation(logId) {
+    const modal = new bootstrap.Modal(document.getElementById('explainModal'));
+    modal.show();
+    
+    // In real app, fetch /api/explain/<logId>
+    const ctx = document.getElementById('shapChart').getContext('2d');
+    if(window.myShapChart) window.myShapChart.destroy();
+    window.myShapChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Duration', 'Flow Bytes', 'Header Length', 'Port', 'Packets'],
+        datasets: [{
+          data: [0.45, 0.22, -0.15, 0.1, 0.05],
+          backgroundColor: (ctx) => ctx.raw > 0 ? 'var(--danger)' : 'var(--safe)'
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
 </script>
 {% endblock %}

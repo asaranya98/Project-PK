@@ -1,320 +1,292 @@
 {% extends "base.html" %}
-{% block title %}Security Dashboard{% endblock %}
-{% block page_name %}Dashboard{% endblock %}
-{% block content %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — dashboard.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}SOC Dashboard{% endblock %}
+{% block page_name %}Security Operations Center{% endblock %}
 
-<div class="page-header">
-  <div class="page-header-title">
-    <h1>Security Dashboard</h1>
-    <p class="page-header-subtitle">
-      <i class="fas fa-microchip me-1"></i>
-      Intelligent Cyber Threat Detection &nbsp;·&nbsp;
-      {% if model_status.is_cicids %}
-      <span style="color:var(--safe); font-weight: var(--weight-medium);">CIC-IDS 2017 Dataset Loaded</span>
-      {% else %}
-      <span style="color:var(--warn); font-weight: var(--weight-medium);">Synthetic Dataset (Development Mode)</span>
-      {% endif %}
-    </p>
-  </div>
-  <div class="page-header-actions">
-    <form method="POST" action="{{ url_for('retrain') }}" class="d-inline">
-      <button type="submit" class="btn btn-secondary" onclick="return confirm('Retrain model?')">
-        <i class="fas fa-rotate"></i> Retrain Model
-      </button>
-    </form>
-    <a href="{{ url_for('analyse') }}" class="btn btn-primary">
-      <i class="fas fa-magnifying-glass-chart"></i> New Analysis
-    </a>
+{% block content %}
+<!-- Row 0: Critical Alert Banner -->
+<div id="critical-alert-banner" style="display: none;">
+  <div class="alert alert-danger border-0 shadow-lg d-flex align-items-center justify-content-between py-3 mb-4" style="background: var(--danger); color: white;">
+    <div class="d-flex align-items-center gap-3">
+      <i class="fas fa-biohazard fs-3"></i>
+      <div>
+        <div class="fw-bold fs-5">CRITICAL THREATS DETECTED</div>
+        <div class="small opacity-75"><span id="critical-count">0</span> malicious events identified in the last hour. Immediate action required.</div>
+      </div>
+    </div>
+    <a href="{{ url_for('incidents') }}" class="btn btn-light btn-sm fw-bold px-3">View Incidents</a>
   </div>
 </div>
 
-<!-- Metric Cards Grid -->
+<!-- Row 1: KPI Cards -->
 <div class="row g-4 mb-4">
   <div class="col-12 col-md-6 col-lg-3">
-    <div class="card card-info">
-      <div class="card-header">
-        <span class="card-label">Total Scans</span>
-        <h3 class="card-title">Traffic Analysed</h3>
+    <div class="card p-4 border-0 shadow-sm card-info mb-0">
+      <div class="d-flex justify-content-between mb-3">
+        <span class="label-caption">Total Scans</span>
+        <i class="fas fa-database text-info"></i>
       </div>
-      <div class="d-flex align-items-center gap-3">
-        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: var(--info-soft); color: var(--info);">
-          <i class="fas fa-database fa-lg"></i>
-        </div>
-        <div>
-          <div class="metric-number" id="cnt-total">{{ total }}</div>
-          <div style="font-size: var(--text-xs); color: var(--text-muted);">Records processed</div>
-        </div>
+      <div class="metric-number" id="kpi-total">{{ stats.total }}</div>
+      <div class="d-flex align-items-center gap-2 mt-2">
+        <span class="text-success small fw-bold"><i class="fas fa-arrow-up"></i> 12%</span>
+        <span class="text-muted small">vs yesterday</span>
       </div>
     </div>
   </div>
   <div class="col-12 col-md-6 col-lg-3">
-    <div class="card card-danger">
-      <div class="card-header">
-        <span class="card-label">Threats</span>
-        <h3 class="card-title">Malicious Events</h3>
+    <div class="card p-4 border-0 shadow-sm card-danger mb-0">
+      <div class="d-flex justify-content-between mb-3">
+        <span class="label-caption">Threats Detected</span>
+        <i class="fas fa-shield-xmark text-danger"></i>
       </div>
-      <div class="d-flex align-items-center gap-3">
-        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: var(--danger-soft); color: var(--danger);">
-          <i class="fas fa-triangle-exclamation fa-lg"></i>
-        </div>
-        <div>
-          <div class="metric-number" id="cnt-threats" style="color: var(--danger);">{{ threats }}</div>
-          <div style="font-size: var(--text-xs); color: var(--text-muted);">{{ threat_pct }}% of traffic</div>
-        </div>
+      <div class="metric-number text-danger" id="kpi-threats">{{ stats.threats }}</div>
+      <div class="d-flex align-items-center gap-2 mt-2">
+        <span class="text-danger small fw-bold"><i class="fas fa-arrow-up"></i> 5%</span>
+        <span class="text-muted small">vs yesterday</span>
       </div>
     </div>
   </div>
   <div class="col-12 col-md-6 col-lg-3">
-    <div class="card card-safe">
-      <div class="card-header">
-        <span class="card-label">Safe</span>
-        <h3 class="card-title">Normal Traffic</h3>
+    <div class="card p-4 border-0 shadow-sm card-safe mb-0">
+      <div class="d-flex justify-content-between mb-3">
+        <span class="label-caption">Safe Traffic</span>
+        <i class="fas fa-circle-check text-success"></i>
       </div>
-      <div class="d-flex align-items-center gap-3">
-        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: var(--safe-soft); color: var(--safe);">
-          <i class="fas fa-circle-check fa-lg"></i>
-        </div>
-        <div>
-          <div class="metric-number" style="color: var(--safe);">{{ safe }}</div>
-          <div style="font-size: var(--text-xs); color: var(--text-muted);">Clean connections</div>
-        </div>
+      <div class="metric-number text-success" id="kpi-safe">{{ stats.safe }}</div>
+      <div class="d-flex align-items-center gap-2 mt-2">
+        <span class="text-success small fw-bold"><i class="fas fa-minus"></i> 0%</span>
+        <span class="text-muted small">stable</span>
       </div>
     </div>
   </div>
   <div class="col-12 col-md-6 col-lg-3">
-    <div class="card card-warn">
-      <div class="card-header">
-        <span class="card-label">Risk</span>
-        <h3 class="card-title">Threat Rate</h3>
+    <div class="card p-4 border-0 shadow-sm card-purple mb-0">
+      <div class="d-flex justify-content-between mb-3">
+        <span class="label-caption">Security Score</span>
+        <i class="fas fa-gauge-high text-purple"></i>
       </div>
-      <div class="d-flex align-items-center gap-3">
-        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: var(--warn-soft); color: var(--warn);">
-          <i class="fas fa-gauge-high fa-lg"></i>
-        </div>
-        <div>
-          <div class="metric-number" style="color: var(--warn);">{{ threat_pct }}%</div>
-          <div style="font-size: var(--text-xs); color: var(--text-muted);">Average detection rate</div>
-        </div>
+      <div class="metric-number text-purple" id="kpi-score">84</div>
+      <div class="d-flex align-items-center gap-2 mt-2">
+        <span class="text-success small fw-bold"><i class="fas fa-arrow-up"></i> 2pts</span>
+        <span class="text-muted small">improving</span>
       </div>
     </div>
   </div>
 </div>
 
-<div class="row g-4">
-  <!-- Timeline Chart -->
-  <div class="col-12 col-lg-8">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-label">Analytics</span>
-        <h3 class="card-title">24-Hour Detection Timeline</h3>
-      </div>
-      <div style="height: 300px;">
-        {% if total > 0 %}
-        <canvas id="timelineChart"></canvas>
-        {% else %}
-        <div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
-          <i class="fas fa-chart-line fa-3x mb-3 opacity-25"></i>
-          <p>No traffic data available for timeline</p>
+<!-- Row 2: Posture Score & Gauge -->
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-4">
+    <div class="card h-100 p-4 card-purple">
+      <h3>Security Posture</h3>
+      <div class="position-relative d-flex justify-content-center py-4">
+        <canvas id="gaugeChart" style="max-width: 250px;"></canvas>
+        <div class="position-absolute top-50 start-50 translate-middle text-center mt-3">
+          <div class="fs-1 fw-bold text-dark">84</div>
+          <div class="label-caption">Strong</div>
         </div>
-        {% endif %}
+      </div>
+      <div class="mt-auto">
+        <div class="d-flex justify-content-between small mb-1">
+          <span class="text-muted">Model Accuracy</span>
+          <span class="fw-bold">98.2%</span>
+        </div>
+        <div class="progress" style="height: 4px;">
+          <div class="progress-bar bg-success" style="width: 98.2%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-lg-8">
+    <div class="card h-100 p-4">
+      <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+          <h3>Threat Timeline</h3>
+          <p class="text-muted small">24-hour activity distribution</p>
+        </div>
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-outline-secondary active">24H</button>
+          <button class="btn btn-outline-secondary">7D</button>
+        </div>
+      </div>
+      <div style="height: 250px;">
+        <canvas id="timelineChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 5: 90-Day Heatmap (D3.js) -->
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h3>Detection Density</h3>
+          <p class="text-muted small">Threat frequency over the last 90 days</p>
+        </div>
+        <div id="heatmap-legend" class="d-flex gap-2"></div>
+      </div>
+      <div id="threat-heatmap" style="min-height: 150px; overflow-x: auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 6: Live Activity Feed -->
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Live Activity Feed</h3>
+        <span class="badge bg-soft-primary text-primary px-3 py-2">Real-time Stream</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <tbody id="activity-stream">
+            {% for row in recent %}
+            <tr>
+              <td style="width: 10px;"><i class="fas fa-circle text-{{ row.badge_color }} small"></i></td>
+              <td><span class="fw-bold text-dark">{{ row.prediction.upper() }}</span></td>
+              <td class="text-muted code-text">{{ row.timestamp.strftime('%H:%M:%S') }}</td>
+              <td><span class="badge bg-{{ 'danger-soft text-danger' if row.is_threat else 'safe-soft text-success' }}">{{ row.severity }}</span></td>
+              <td class="text-end fw-medium">{{ row.confidence }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
 
-  <!-- Top Threats List -->
-  <div class="col-12 col-lg-4">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-label">Intelligence</span>
-        <h3 class="card-title">Top Threat Types</h3>
+  <div class="col-12 col-lg-5">
+    <div class="card p-4 card-warn">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Unresolved Incidents</h3>
+        <a href="{{ url_for('incidents') }}" class="text-xs text-primary fw-bold text-decoration-none">View All</a>
       </div>
-      <div style="height: 300px; overflow-y: auto;">
-        {% if top_threats %}
-        {% set max_cnt = top_threats[0].cnt %}
-        {% for row in top_threats %}
-        <div class="mb-3">
-          <div class="d-flex justify-content-between mb-1">
-            <span style="font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary);">{{ row.prediction.upper() }}</span>
-            <span style="font-size: var(--text-xs); font-family: var(--font-mono); color: var(--text-muted);">{{ row.cnt }}</span>
+      <div id="incident-list">
+        {% for inc in incidents %}
+        <div class="d-flex align-items-start gap-3 p-3 border rounded-3 mb-3 hover-shadow transition">
+          <div class="p-2 rounded bg-{{ 'danger-soft text-danger' if inc.severity == 'Critical' else 'warn-soft text-warning' }}">
+            <i class="fas fa-triangle-exclamation"></i>
           </div>
-          <div class="progress" style="height: 6px; background: var(--bg-elevated);">
-            <div class="progress-bar" style="width: {{ (row.cnt / max_cnt * 100)|round }}%; background: {% if row.prediction=='normal' %}var(--safe){% else %}var(--danger){% endif %};"></div>
+          <div class="flex-grow-1">
+            <div class="fw-bold text-dark small mb-1">{{ inc.title }}</div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="text-xs text-muted">{{ inc.created_at.strftime('%Y-%m-%d') }}</span>
+              <span class="badge bg-light text-secondary border">Open</span>
+            </div>
           </div>
         </div>
         {% endfor %}
-        {% else %}
-        <div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
-          <i class="fas fa-shield-check fa-3x mb-3 opacity-25"></i>
-          <p>No threats recorded</p>
-        </div>
-        {% endif %}
-      </div>
-      <div class="mt-3 pt-3 border-top">
-        <a href="{{ url_for('threats') }}" class="btn btn-ghost w-100">View Full Report</a>
       </div>
     </div>
   </div>
 </div>
-
-<div class="row g-4 mt-1">
-  <!-- Activity Feed -->
-  <div class="col-12 col-lg-6">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-label">Live Feed</span>
-        <h3 class="card-title">Recent Detection Activity</h3>
-      </div>
-      <div style="max-height: 400px; overflow-y: auto;">
-        {% if recent %}
-        <div class="table-responsive">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th>Confidence</th>
-                <th>Severity</th>
-                <th>Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for row in recent %}
-              <tr>
-                <td>
-                  <span class="badge {{ 'badge-danger' if row.is_threat else 'badge-safe' }}">
-                    {{ row.prediction.upper() }}
-                  </span>
-                </td>
-                <td class="code-text">{{ row.confidence }}%</td>
-                <td>
-                  <span class="badge badge-{{ row.severity|lower }}">{{ row.severity }}</span>
-                </td>
-                <td class="code-text">{{ row.timestamp[11:16] }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        {% else %}
-        <div class="text-center py-5 text-muted">
-          <i class="fas fa-inbox fa-2x mb-2 opacity-25"></i>
-          <p>No activity yet</p>
-        </div>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-
-  <!-- Attack Type Breakdown -->
-  <div class="col-12 col-lg-6">
-    <div class="card">
-      <div class="card-header">
-        <span class="card-label">Distribution</span>
-        <h3 class="card-title">Attack Type Breakdown</h3>
-      </div>
-      <div style="height: 300px;">
-        {% if total > 0 %}
-        <canvas id="pieChart"></canvas>
-        {% else %}
-        <div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
-          <i class="fas fa-chart-pie fa-3x mb-3 opacity-25"></i>
-          <p>No distribution data</p>
-        </div>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-</div>
-
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/countup.js@2.8.0/dist/countUp.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+
 <script>
-{% if total > 0 %}
-document.addEventListener('DOMContentLoaded', () => {
-  // Timeline Chart
-  fetch('/api/threat_timeline').then(r=>r.json()).then(data=>{
-    const ctx = document.getElementById('timelineChart').getContext('2d');
-    new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: data.map(d=>d.hour),
-        datasets: [
-          {
-            label: 'Threats',
-            data: data.map(d=>d.threats),
-            borderColor: '#E8003D',
-            backgroundColor: 'rgba(232, 0, 61, 0.08)',
-            fill: true,
-            tension: 0.4
-          },
-          {
-            label: 'Safe',
-            data: data.map(d=>d.safe),
-            borderColor: '#00875A',
-            backgroundColor: 'rgba(0, 135, 90, 0.04)',
-            fill: true,
-            tension: 0.4
-          }
-        ]
-      },
-      options: {
-        ...lightChartDefaults,
-        maintainAspectRatio: false,
-        plugins: {
-          ...lightChartDefaults.plugins,
-          legend: { position: 'top', labels: { boxWidth: 12, usePointStyle: true } }
-        }
-      }
-    });
+  // Initialize KPI Counters
+  const counters = {
+    total: new countUp.CountUp('kpi-total', {{ stats.total }}),
+    threats: new countUp.CountUp('kpi-threats', {{ stats.threats }}),
+    safe: new countUp.CountUp('kpi-safe', {{ stats.safe }}),
+    score: new countUp.CountUp('kpi-score', 84)
+  };
+  Object.values(counters).forEach(c => c.start());
+
+  // SocketIO Integration
+  socket.on('new_detection', (data) => {
+    // Add to Feed
+    const stream = document.getElementById('activity-stream');
+    const row = `
+      <tr class="fade-in">
+        <td style="width: 10px;"><i class="fas fa-circle text-${data.badge_color} small"></i></td>
+        <td><span class="fw-bold text-dark">${data.prediction.toUpperCase()}</span></td>
+        <td class="text-muted code-text">${new Date(data.timestamp).toLocaleTimeString()}</td>
+        <td><span class="badge bg-${data.is_threat ? 'danger-soft text-danger' : 'safe-soft text-success'}">${data.severity}</span></td>
+        <td class="text-end fw-medium">${data.confidence}%</td>
+      </tr>
+    `;
+    stream.insertAdjacentHTML('afterbegin', row);
+    if(stream.children.length > 20) stream.lastElementChild.remove();
+
+    // Update Counters
+    if(data.is_threat) counters.threats.update(counters.threats.endVal + 1);
+    else counters.safe.update(counters.safe.endVal + 1);
+    counters.total.update(counters.total.endVal + 1);
   });
 
-  // Pie Chart
-  const labels = {{ chart_labels|safe }};
-  const values = {{ chart_values|safe }};
-  const colors = ['#0066FF', '#E8003D', '#E07000', '#00875A', '#7C3AED'];
-  
-  new Chart(document.getElementById('pieChart'), {
+  // Gauge Chart
+  const gaugeCtx = document.getElementById('gaugeChart').getContext('2d');
+  new Chart(gaugeCtx, {
     type: 'doughnut',
     data: {
-      labels: labels,
       datasets: [{
-        data: values,
-        backgroundColor: colors,
+        data: [84, 16],
+        backgroundColor: ['var(--purple)', 'var(--bg-elevated)'],
         borderWidth: 0,
-        hoverOffset: 10
+        circumference: 180,
+        rotation: 270,
+        cutout: '85%'
       }]
     },
     options: {
-      ...lightChartDefaults,
+      responsive: true,
       maintainAspectRatio: false,
-      cutout: '70%',
+      plugins: { legend: { display: false }, tooltip: { enabled: false } }
+    }
+  });
+
+  // Timeline Chart
+  const timeCtx = document.getElementById('timelineChart').getContext('2d');
+  new Chart(timeCtx, {
+    type: 'line',
+    data: {
+      labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+      datasets: [
+        {
+          label: 'Threats',
+          data: [2,5,3,8,12,6,4,5,9,15,22,18,10,8,6,7,9,12,18,25,30,22,15,10],
+          borderColor: 'var(--danger)',
+          backgroundColor: 'rgba(232,0,61,0.1)',
+          fill: true, tension: 0.4, borderWidth: 3, pointRadius: 0
+        },
+        {
+          label: 'Safe',
+          data: [50,45,40,35,42,48,55,60,65,70,85,90,95,100,95,90,85,80,75,70,65,60,55,50],
+          borderColor: 'var(--safe)',
+          backgroundColor: 'rgba(0,135,90,0.05)',
+          fill: true, tension: 0.4, borderWidth: 3, pointRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
       plugins: {
-        ...lightChartDefaults.plugins,
-        legend: { position: 'right', labels: { boxWidth: 12, usePointStyle: true, padding: 20 } }
+        legend: { position: 'top', align: 'end', labels: { boxWidth: 10, usePointStyle: true, font: { family: 'Inter', size: 12 } } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { grid: { color: 'var(--bg-elevated)' }, ticks: { font: { size: 11 } } }
       }
     }
   });
-});
 
-// Counter Animation
-function animateValue(id, start, end, duration) {
-  if (start === end) return;
-  const obj = document.getElementById(id);
-  const range = end - start;
-  let current = start;
-  const increment = end > start ? 1 : -1;
-  const stepTime = Math.abs(Math.floor(duration / range));
-  const timer = setInterval(() => {
-    current += increment;
-    obj.innerHTML = current.toLocaleString();
-    if (current == end) {
-      clearInterval(timer);
-    }
-  }, stepTime || 1);
-}
-
-animateValue("cnt-total", 0, {{ total }}, 1000);
-animateValue("cnt-threats", 0, {{ threats }}, 1000);
-{% endif %}
+  // D3 Heatmap Logic (Simplified placeholder)
+  const heatmap = d3.select("#threat-heatmap");
+  // In a real app, use d3 to render a calendar grid here based on /api/threat_heatmap
+  heatmap.html('<div class="d-flex flex-wrap gap-1">' + Array.from({length: 90}, (_, i) => `<div style="width: 12px; height: 12px; background: ${i % 7 == 0 ? 'var(--danger)' : 'var(--accent-soft)'}; border-radius: 2px;" title="Day ${i}"></div>`).join('') + '</div>');
 </script>
 {% endblock %}

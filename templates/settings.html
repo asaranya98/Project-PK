@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — settings.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}Settings{% endblock %}
+{% block page_name %}User Settings & Preferences{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Profile & Appearance -->
+  <div class="col-12 col-lg-8">
+    <div class="card p-4 mb-4">
+      <h3>Account Profile</h3>
+      <p class="text-muted small mb-4">Update your analyst profile and credentials.</p>
+      
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="label-caption mb-1">Username</label>
+            <input type="text" class="form-control bg-light" value="{{ session.username }}" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="label-caption mb-1">Email Address</label>
+            <input type="email" class="form-control" value="analyst@cyber.org">
+          </div>
+        </div>
+        
+        <div class="border-top pt-4 mb-4">
+          <h3 class="mb-3">Security</h3>
+          <div class="mb-3">
+            <label class="label-caption mb-1">New Password</label>
+            <input type="password" class="form-control" placeholder="••••••••">
+          </div>
+          <div class="mb-3">
+            <label class="label-caption mb-1">Confirm New Password</label>
+            <input type="password" class="form-control" placeholder="••••••••">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-cyber btn-cyber-primary">Save Profile Changes</button>
+      </form>
+    </div>
+
+    <div class="card p-4">
+      <h3>UI Preferences</h3>
+      <div class="row g-4">
+        <div class="col-md-6">
+          <label class="label-caption mb-2">Display Theme</label>
+          <div class="d-flex gap-2">
+            <button class="btn btn-cyber border bg-white flex-grow-1 active"><i class="fas fa-sun me-2"></i> Light</button>
+            <button class="btn btn-cyber border bg-white flex-grow-1"><i class="fas fa-moon me-2"></i> Dark</button>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="label-caption mb-2">Sidebar State</label>
+          <select class="form-select">
+            <option value="expanded">Expanded (Full)</option>
+            <option value="collapsed">Collapsed (Icons Only)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifications & API -->
+  <div class="col-12 col-lg-4">
+    <div class="card p-4 mb-4">
+      <h3>Alert Channels</h3>
+      <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" id="check-email" checked>
+        <label class="form-check-label fw-bold small" for="check-email">Email Alerts</label>
+        <div class="text-xs text-muted">Receive critical alerts via email</div>
+      </div>
+      <div class="form-check form-switch mb-4">
+        <input class="form-check-input" type="checkbox" id="check-slack">
+        <label class="form-check-label fw-bold small" for="check-slack">Slack Notifications</label>
+        <div class="text-xs text-muted">Push detections to your Slack channel</div>
+      </div>
+      
+      <div class="p-3 border rounded bg-light">
+        <label class="label-caption mb-2">Alert Threshold</label>
+        <select class="form-select form-select-sm">
+          <option value="critical">Critical Only</option>
+          <option value="high" selected>High & Above</option>
+          <option value="all">All Detections</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <h3>API Access</h3>
+      <p class="text-muted small mb-3">Use JWT tokens to access the CyberSentinel API programmatically.</p>
+      <div class="bg-light p-3 rounded-3 code-text text-truncate mb-3">
+        eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+      </div>
+      <button class="btn btn-cyber border bg-white w-100 btn-sm"><i class="fas fa-key me-2"></i> Regenerate Token</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

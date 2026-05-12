@@ -1,232 +1,146 @@
 {% extends "base.html" %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — register.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
 {% block title %}Create Account{% endblock %}
+
 {% block content %}
 <style>
-  body {
-    background-color: var(--bg-elevated);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    margin: 0;
+  .auth-wrapper {
+    height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg-elevated); margin: -24px;
   }
-
+  
   .auth-container {
-    display: flex;
-    width: 100%;
-    max-width: 900px;
-    background: var(--bg-surface);
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: var(--shadow-lg);
-    margin: 24px;
+    width: 1000px; max-width: 95%; background: white;
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+    display: flex; overflow: hidden;
   }
 
-  .auth-side-panel {
-    flex: 1;
-    background: linear-gradient(135deg, #7C3AED 0%, var(--accent) 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 48px;
-    color: var(--text-inverse);
-    text-align: center;
-  }
-
-  .auth-side-panel i {
-    font-size: 64px;
-    margin-bottom: 24px;
-  }
-
-  .auth-side-panel h1 {
-    color: var(--text-inverse);
-    font-size: var(--text-3xl);
-    margin-bottom: 12px;
-  }
-
-  .auth-side-panel p {
-    color: rgba(255, 255, 255, 0.8);
-    font-size: var(--text-base);
-  }
-
-  .auth-form-panel {
-    width: 480px;
-    padding: 48px;
-    display: flex;
-    flex-direction: column;
+  .auth-side {
+    flex: 0 0 40%; background: linear-gradient(135deg, var(--purple) 0%, var(--accent) 100%);
+    padding: 60px 40px; color: white; display: flex; flex-direction: column;
     justify-content: center;
   }
 
-  .auth-form-panel h2 {
-    margin-bottom: 8px;
-  }
-
-  .auth-form-panel p {
-    color: var(--text-muted);
-    margin-bottom: 32px;
+  .auth-form-side {
+    flex: 1; padding: 40px 80px; display: flex; flex-direction: column;
+    justify-content: center;
   }
 
   .strength-meter {
-    height: 4px;
-    background: var(--bg-elevated);
-    border-radius: 2px;
-    margin-top: 8px;
-    overflow: hidden;
+    height: 6px; background: var(--bg-elevated); border-radius: 3px;
+    margin-top: 10px; overflow: hidden; display: flex; gap: 4px;
   }
+  .strength-segment { flex: 1; height: 100%; transition: 0.3s; background: var(--border); }
 
-  .strength-bar {
-    height: 100%;
-    width: 0;
-    transition: width 0.3s ease, background-color 0.3s ease;
+  .form-control-cyber {
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 16px; transition: 0.2s; background: var(--bg);
   }
-
-  .req-list {
-    margin-top: 12px;
-    padding: 0;
-    list-style: none;
-  }
-
-  .req-item {
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 4px;
-  }
-
-  .req-item.valid { color: var(--safe); }
-  .req-item.valid i { color: var(--safe); }
-
-  @media (max-width: 768px) {
-    .auth-side-panel { display: none; }
-    .auth-container { max-width: 480px; }
-    .auth-form-panel { width: 100%; padding: 32px; }
-  }
+  .form-control-cyber:focus { border-color: var(--accent); background: white; outline: none; }
 </style>
 
-<div class="auth-container">
-  <div class="auth-side-panel">
-    <i class="fas fa-user-shield"></i>
-    <h1>Join Us</h1>
-    <p>Become part of the CyberSentinel analyst network and help secure digital frontiers.</p>
-  </div>
-  <div class="auth-form-panel">
-    <h2>Create Account</h2>
-    <p>Sign up for system access.</p>
-
-    <form method="POST" id="reg-form">
-      <div class="form-group">
-        <label class="form-label">Username</label>
-        <input type="text" name="username" id="username" class="form-control" required 
-               placeholder="Min. 3 characters" autocomplete="username" oninput="checkUser(this)">
-        <div class="req-item" id="user-req"><i class="fas fa-circle-info"></i> At least 3 characters</div>
+<div class="auth-wrapper">
+  <div class="auth-container">
+    <div class="auth-side">
+      <div class="d-flex align-items-center gap-2 mb-4">
+        <i class="fas fa-user-plus fs-1"></i>
+        <span class="fs-2 fw-bold">Join Network</span>
       </div>
+      <p class="fs-5 opacity-75 mb-4">Register your analyst credentials to begin monitoring your environment.</p>
       
-      <div class="form-group">
-        <label class="form-label">Password</label>
-        <div class="position-relative">
-          <input type="password" name="password" id="password" class="form-control" required 
-                 placeholder="Enter a strong password" autocomplete="new-password" oninput="checkStrength(this)">
-          <button type="button" onclick="togglePw('password', this)" 
-                  style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-muted); cursor:pointer;">
-            <i class="fas fa-eye"></i>
-          </button>
+      <div class="bg-white bg-opacity-10 p-3 rounded mb-3">
+        <i class="fas fa-check-circle me-2"></i> Real-time IDS Dashboard
+      </div>
+      <div class="bg-white bg-opacity-10 p-3 rounded mb-3">
+        <i class="fas fa-check-circle me-2"></i> Automated ML Retraining
+      </div>
+      <div class="bg-white bg-opacity-10 p-3 rounded">
+        <i class="fas fa-check-circle me-2"></i> Custom Alert Rule Engine
+      </div>
+    </div>
+
+    <div class="auth-form-side">
+      <h2 class="mb-2">Create Account</h2>
+      <p class="text-muted mb-4">Sign up for access to ICTDS v3.0</p>
+
+      <form method="POST" id="reg-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <div class="mb-3">
+          <label class="label-caption mb-1">Username</label>
+          <input type="text" name="username" class="form-control-cyber w-100" placeholder="Minimum 3 characters" required minlength="3">
         </div>
-        <div class="strength-meter"><div class="strength-bar" id="strength-bar"></div></div>
-        <div id="strength-label" style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 4px;"></div>
+
+        <div class="mb-3">
+          <label class="label-caption mb-1">Password</label>
+          <div class="position-relative">
+            <input type="password" name="password" id="password" class="form-control-cyber w-100" placeholder="Enter a strong password" required oninput="evaluatePassword(this.value)">
+          </div>
+          
+          <div class="strength-meter">
+            <div class="strength-segment" id="seg-1"></div>
+            <div class="strength-segment" id="seg-2"></div>
+            <div class="strength-segment" id="seg-3"></div>
+            <div class="strength-segment" id="seg-4"></div>
+          </div>
+          <div class="d-flex justify-content-between mt-1">
+            <span id="strength-text" class="text-xs text-muted small">Strength: Too Short</span>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="label-caption mb-1">Confirm Password</label>
+          <input type="password" name="confirm" class="form-control-cyber w-100" placeholder="Repeat password" required>
+        </div>
+
+        <button type="submit" class="btn btn-cyber btn-cyber-primary w-100 py-3 justify-content-center">
+          <i class="fas fa-user-plus"></i> Initialize Account
+        </button>
+      </form>
+
+      <div class="mt-4 text-center">
+        <p class="text-muted small">Already have an account? <a href="{{ url_for('login') }}" class="text-primary fw-bold text-decoration-none">Sign In</a></p>
       </div>
-
-      <div class="form-group">
-        <label class="form-label">Confirm Password</label>
-        <input type="password" name="confirm" id="confirm" class="form-control" required 
-               placeholder="Re-enter password" autocomplete="new-password" oninput="checkMatch()">
-        <div class="req-item" id="match-req"><i class="fas fa-circle-info"></i> Passwords must match</div>
-      </div>
-
-      <button type="submit" class="btn btn-primary w-100 mt-2" id="reg-btn">
-        <i class="fas fa-user-plus"></i> Create Account
-      </button>
-    </form>
-
-    <div class="text-center mt-4">
-      <span style="font-size: var(--text-sm); color: var(--text-muted);">Already have an account?</span>
-      <a href="{{ url_for('login') }}" style="color: var(--accent); font-weight: var(--weight-semibold); text-decoration: none; font-size: var(--text-sm);">Sign In</a>
     </div>
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/zxcvbn@4.4.2/dist/zxcvbn.js"></script>
 <script>
-function togglePw(id, btn) {
-  const inp = document.getElementById(id);
-  const icon = btn.querySelector('i');
-  inp.type = inp.type === 'password' ? 'text' : 'password';
-  icon.className = inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
-}
-
-function checkUser(inp) {
-  const el = document.getElementById('user-req');
-  if (inp.value.length >= 3) {
-    el.classList.add('valid');
-    el.innerHTML = '<i class="fas fa-circle-check"></i> Username is valid';
-  } else {
-    el.classList.remove('valid');
-    el.innerHTML = '<i class="fas fa-circle-info"></i> At least 3 characters';
+  function evaluatePassword(val) {
+    const res = zxcvbn(val);
+    const text = document.getElementById('strength-text');
+    const colors = ['#D6DCE8', '#E8003D', '#E07000', '#0099CC', '#00875A'];
+    const labels = ['Too Short', 'Weak', 'Fair', 'Good', 'Strong'];
+    
+    const score = val.length < 6 ? 0 : res.score + 1;
+    text.textContent = `Strength: ${labels[score]}`;
+    text.style.color = colors[score];
+    
+    for (let i = 1; i <= 4; i++) {
+      const seg = document.getElementById(`seg-${i}`);
+      seg.style.background = (i < score) ? colors[score] : '#D6DCE8';
+    }
   }
-}
 
-function checkStrength(inp) {
-  const v = inp.value;
-  const bar = document.getElementById('strength-bar');
-  const lbl = document.getElementById('strength-label');
-  let s = 0;
-  if (v.length >= 8) s++;
-  if (/[A-Z]/.test(v)) s++;
-  if (/[0-9]/.test(v)) s++;
-  if (/[^A-Za-z0-9]/.test(v)) s++;
-  
-  const map = [
-    { w: '0%', c: 'var(--border)', t: '' },
-    { w: '25%', c: 'var(--danger)', t: 'Weak' },
-    { w: '50%', c: 'var(--warn)', t: 'Fair' },
-    { w: '75%', c: 'var(--info)', t: 'Good' },
-    { w: '100%', c: 'var(--safe)', t: 'Strong' }
-  ];
-  
-  const state = map[s];
-  bar.style.width = state.w;
-  bar.style.backgroundColor = state.c;
-  lbl.textContent = state.t;
-  lbl.style.color = state.c;
-}
-
-function checkMatch() {
-  const el = document.getElementById('match-req');
-  const pw = document.getElementById('password').value;
-  const cf = document.getElementById('confirm').value;
-  if (cf && pw === cf) {
-    el.classList.add('valid');
-    el.innerHTML = '<i class="fas fa-circle-check"></i> Passwords match';
-  } else {
-    el.classList.remove('valid');
-    el.innerHTML = '<i class="fas fa-circle-info"></i> Passwords must match';
-  }
-}
-
-document.getElementById('reg-form').addEventListener('submit', function(e) {
-  const pw = document.getElementById('password').value;
-  const cf = document.getElementById('confirm').value;
-  if (pw !== cf) {
-    e.preventDefault();
-    alert('Passwords do not match.');
-    return;
-  }
-  const btn = document.getElementById('reg-btn');
-  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
-  btn.disabled = true;
-});
+  document.getElementById('reg-form').onsubmit = function(e) {
+    const pw = document.getElementsByName('password')[0].value;
+    const cf = document.getElementsByName('confirm')[0].value;
+    if (pw !== cf) {
+      e.preventDefault();
+      alert("Passwords do not match!");
+      return false;
+    }
+    const btn = this.querySelector('button[type="submit"]');
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Initializing...';
+    btn.disabled = true;
+  };
 </script>
 {% endblock %}

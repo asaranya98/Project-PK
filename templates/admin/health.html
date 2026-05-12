@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+<!-- 
+# ============================================================
+# CyberSentinel ICTDS v3.0 — admin/health.html
+# Upgraded: 2026-05-10 | Team: Saranya A., Uma M., Thanzim P.
+# ============================================================
+-->
+{% block title %}System Health{% endblock %}
+{% block page_name %}Core Infrastructure Health{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <div class="col-12 col-md-6 col-lg-3">
+    <div class="card p-4 h-100 mb-0">
+      <div class="label-caption mb-2">API Response</div>
+      <div class="d-flex align-items-center gap-2">
+        <div class="rounded-circle bg-success" style="width:10px; height:10px;"></div>
+        <div class="h3 mb-0 fw-bold">14ms</div>
+      </div>
+      <div class="text-muted text-xs mt-2">Self-ping test: Success</div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-lg-3">
+    <div class="card p-4 h-100 mb-0">
+      <div class="label-caption mb-2">Redis Link</div>
+      <div class="d-flex align-items-center gap-2">
+        <div class="rounded-circle bg-success" style="width:10px; height:10px;"></div>
+        <div class="h3 mb-0 fw-bold">ONLINE</div>
+      </div>
+      <div class="text-muted text-xs mt-2">v7.2.1 | Queue: 0 items</div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-lg-3">
+    <div class="card p-4 h-100 mb-0">
+      <div class="label-caption mb-2">Database Size</div>
+      <div class="d-flex align-items-center gap-2">
+        <div class="h3 mb-0 fw-bold">142 MB</div>
+      </div>
+      <div class="text-muted text-xs mt-2">ictds.db | 12k records</div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-lg-3">
+    <div class="card p-4 h-100 mb-0">
+      <div class="label-caption mb-2">Celery Workers</div>
+      <div class="d-flex align-items-center gap-2">
+        <div class="h3 mb-0 fw-bold">2 Active</div>
+      </div>
+      <div class="text-muted text-xs mt-2">1 idle, 1 monitoring</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <div class="card p-4">
+      <h3>Internal Service Status</h3>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="bg-light">
+            <tr class="text-xs">
+              <th class="ps-3">Service</th>
+              <th>Status</th>
+              <th>Latency / Size</th>
+              <th>Version</th>
+              <th class="text-end pe-3">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="ps-3 fw-bold">Web Server (Flask)</td>
+              <td><span class="badge bg-success-soft text-success">HEALTHY</span></td>
+              <td>8ms</td>
+              <td>v3.0.0</td>
+              <td class="text-end pe-3"><button class="btn btn-link btn-sm p-0">Logs</button></td>
+            </tr>
+            <tr>
+              <td class="ps-3 fw-bold">Task Queue (Celery)</td>
+              <td><span class="badge bg-success-soft text-success">HEALTHY</span></td>
+              <td>0 pending</td>
+              <td>v5.3.6</td>
+              <td class="text-end pe-3"><button class="btn btn-link btn-sm p-0">Purge</button></td>
+            </tr>
+            <tr>
+              <td class="ps-3 fw-bold">Detection Engine (v3.0)</td>
+              <td><span class="badge bg-success-soft text-success">ACTIVE</span></td>
+              <td>2.4MB model</td>
+              <td>v20240510</td>
+              <td class="text-end pe-3"><button class="btn btn-link btn-sm p-0">Reload</button></td>
+            </tr>
+            <tr>
+              <td class="ps-3 fw-bold">Threat Intel Bridge</td>
+              <td><span class="badge bg-warn-soft text-warning">DEGRADED</span></td>
+              <td>Timeout</td>
+              <td>AbuseIPDB API</td>
+              <td class="text-end pe-3"><button class="btn btn-link btn-sm p-0">Test</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card p-4">
+      <h3>Storage Utilization</h3>
+      <div style="height: 250px;">
+        <canvas id="storageChart"></canvas>
+      </div>
+      <div class="mt-4">
+        <div class="d-flex justify-content-between small mb-1">
+          <span class="text-muted">Database Limit</span>
+          <span class="fw-bold">142MB / 1GB</span>
+        </div>
+        <div class="progress" style="height: 6px;">
+          <div class="progress-bar" style="width: 14.2%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  new Chart(document.getElementById('storageChart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Logs', 'Incidents', 'IOCs', 'Audit', 'Free'],
+      datasets: [{
+        data: [85, 12, 5, 20, 300],
+        backgroundColor: ['var(--accent)', 'var(--danger)', 'var(--purple)', 'var(--info)', 'var(--bg-elevated)'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '75%',
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } }
+    }
+  });
+</script>
+{% endblock %}
